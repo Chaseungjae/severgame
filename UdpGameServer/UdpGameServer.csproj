@@ -17,6 +17,7 @@
     <Compile Include="..\Assets\Scripts\Net\UdpServer\UdpProtocol.cs" Link="Shared\UdpProtocol.cs" />
     <Compile Include="..\Assets\Scripts\Net\UdpServer\BoardProtocol.cs" Link="Shared\BoardProtocol.cs" />
     <Compile Include="..\Assets\Scripts\Net\UdpServer\BrainProtocol.cs" Link="Shared\BrainProtocol.cs" />
+    <Compile Include="..\Assets\Scripts\Net\UdpServer\ActionProtocol.cs" Link="Shared\ActionProtocol.cs" />
   </ItemGroup>
 
 </Project>

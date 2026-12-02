@@ -35,6 +35,7 @@ namespace MiniParty
         System.Random rng;
         int tick;
         float tickTimer;
+        bool cpuDirDue;
 
         RectTransform arena;
         readonly List<Image> pool = new List<Image>();
@@ -113,6 +114,14 @@ namespace MiniParty
                 else Emit(ActDir, p, d);
             }
 
+            // not the host (P2P guest / UDP game server): a CPU here sends its direction like a human would, once per tick
+            if (!IsAuthority && cpuDirDue)
+            {
+                cpuDirDue = false;
+                for (int p = 0; p < 2; p++)
+                    if (IsCpuHere(p) && !dead[p]) Emit(ActDir, p, CpuDir(p));
+            }
+
             if (!IsAuthority) return;
             tickTimer += Time.deltaTime;
             if (tickTimer < TickTime) return;
@@ -155,6 +164,7 @@ namespace MiniParty
                 if (d != (dirs[p] + 2) % 4) dirs[p] = d;
             }
             Advance();
+            cpuDirDue = !IsAuthority;
         }
 
         void Advance()
