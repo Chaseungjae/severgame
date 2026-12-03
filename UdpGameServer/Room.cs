@@ -6,7 +6,7 @@ using MiniParty.Udp;
 namespace MiniParty.Server
 {
     /// <summary>
-    /// One 1:1 match of 1조 (반응·연타) and/or 3조 (보드·턴제) minigames, depending on <see cref="Groups"/>. The server plays the part the host PC used to play (GameManager / LobbyScreen authority):
+    /// One 1:1 match of 1조 (반응·연타) / 2조 (두뇌·관찰) / 3조 (보드·턴제) / 4조 (액션·이동) minigames, depending on <see cref="Groups"/>. The server plays the part the host PC used to play (GameManager / LobbyScreen authority):
     ///   Hello ×2 → Welcome (characters)                         lobby handshake
     ///   StartRound → Barrier(ready) ×2 → Go → countdown → rules  each round
     ///   rules decide → Action(winner) → RoundResult(damage)      result
@@ -37,6 +37,12 @@ namespace MiniParty.Server
         int round, gameIndex, seed;
         double countdown;
         RoundRules rules;
+
+        // 1초에 여러 번 오는 액션(연타 · 위치 · 틱)은 1초마다 묶어서 한 줄로 적는다 (GameLog.IsFrequent)
+        sealed class Burst { public string Label; public int Count; public string Last; }
+        readonly Dictionary<(int Who, int Kind), Burst> bursts = new();
+        readonly List<(int Who, int Kind)> burstOrder = new();
+        double burstClock;
 
         public Random Rng { get; } = new();
         public int Seed => seed;
@@ -169,10 +175,10 @@ namespace MiniParty.Server
                     // the rules may have replaced the value (e.g. the server's own click count)
                     var relayed = Msg.Action(msg.A, p, a, round, f);
                     server.Send(slots[1 - p], relayed);
-                    if (!server.Options.Quiet) Log.Line($"{Id}/P{p + 1} → P{2 - p}  {Describe(relayed)}");
+                    LogAction(p, $"{Id}/P{p + 1} → P{2 - p}", relayed);
                     break;
                 case Verdict.Consumed:
-                    if (!server.Options.Quiet) Log.Line($"{Id}/P{p + 1} → 서버  {Describe(msg)}");
+                    LogAction(p, $"{Id}/P{p + 1} → 서버", msg);
                     break;
                 default:
                     Note($"P{p + 1} 입력 거절 ({Describe(msg)}): {why}");
@@ -186,9 +192,54 @@ namespace MiniParty.Server
         }
 
         string Describe(Msg msg) =>
-            msg.Type == WireMsg.Action && BrainLog.Action(gameIndex, msg.A, msg.C, msg.F) is string brain
-                ? $"{Catalog.Name(gameIndex)}: {brain}"
+            msg.Type == WireMsg.Action && GameLog.Action(gameIndex, msg.A, msg.C, msg.F) is string text
+                ? $"{Catalog.Name(gameIndex)}: {text}"
                 : $"{Catalog.Name(gameIndex)} {msg}";
+
+        /// <summary>플레이어 액션 한 줄 (자주 오는 종류는 1초 묶음).</summary>
+        void LogAction(int p, string label, Msg msg)
+        {
+            if (server.Options.Quiet) return;
+            if (GameLog.IsFrequent(gameIndex, msg.A)) AddBurst(p, msg.A, label, GameLog.BurstDetail(gameIndex, msg.A, msg.C, msg.F));
+            else Log.Line($"{label}  {Describe(msg)}");
+        }
+
+        /// <summary>서버가 만든 액션 (신호 · 주사위 · 틱 · 대신 둔 수 …) 한 줄.</summary>
+        void LogServerAction(Msg msg)
+        {
+            if (server.Options.Quiet || msg.Type != WireMsg.Action || msg.D != round) return;
+            string text = GameLog.Server(gameIndex, msg.A, msg.B, msg.C, msg.F);
+            if (text == null) return;
+            if (GameLog.IsFrequent(gameIndex, msg.A)) AddBurst(-1, msg.A, $"{Id}/서버 → 양쪽", text);
+            else Log.Line($"{Id}/서버 → 양쪽  {Catalog.Name(gameIndex)}: {text}");
+        }
+
+        void AddBurst(int who, int kind, string label, string last)
+        {
+            var key = (who, kind);
+            if (!bursts.TryGetValue(key, out var b))
+            {
+                bursts[key] = b = new Burst { Label = label };
+                burstOrder.Add(key);
+            }
+            b.Count++;
+            if (last != null) b.Last = last;
+        }
+
+        /// <summary>모아 둔 묶음 로그를 적는다: "Q1/P1 → P2  스페이스바 줄다리기: 스페이스바 연타 12회 / 1초".</summary>
+        void FlushBursts()
+        {
+            burstClock = 0;
+            foreach (var key in burstOrder)
+            {
+                var b = bursts[key];
+                string name = GameLog.FrequentName(gameIndex, key.Kind);
+                string last = b.Last == null ? "" : b.Count > 1 ? $" (마지막: {b.Last})" : $" ({b.Last})";
+                Log.Line($"{b.Label}  {Catalog.Name(gameIndex)}: {name} {b.Count}회 / 1초{last}");
+            }
+            bursts.Clear();
+            burstOrder.Clear();
+        }
 
         // ---------- round flow ----------
 
@@ -212,6 +263,7 @@ namespace MiniParty.Server
                 deck.RemoveAt(0);
             }
             seed = Rng.Next(1, int.MaxValue);
+            FlushBursts();
             rules = null;
             phase = Phase.Ready;
             ForEach(s => server.Send(s, new Msg { Type = WireMsg.StartRound, A = round, B = gameIndex, C = seed }));
@@ -220,6 +272,8 @@ namespace MiniParty.Server
 
         public void Tick(double dt)
         {
+            burstClock += dt;
+            if (burstClock >= 1.0 && burstOrder.Count > 0) FlushBursts();
             if (phase == Phase.Countdown)
             {
                 countdown -= dt;
@@ -243,6 +297,7 @@ namespace MiniParty.Server
         /// <summary>To both players; while a player's action is being handled, after that action is relayed.</summary>
         void SendBoth(Msg msg)
         {
+            LogServerAction(msg);
             if (inPlayerAction) deferred.Add(msg);
             else ForEach(s => server.Send(s, msg));
         }
@@ -251,6 +306,7 @@ namespace MiniParty.Server
         {
             if (phase != Phase.Playing) return;
             phase = Phase.Result;
+            FlushBursts(); // 승자 줄보다 먼저: 마지막 1초의 연타 · 틱
             int loser = 1 - winner;
             int damage = server.Options.FixedDamage > 0 ? server.Options.FixedDamage : Rng.Next(25, 36);
             hp[loser] = Math.Max(0, hp[loser] - damage);

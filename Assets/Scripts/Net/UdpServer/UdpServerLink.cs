@@ -79,6 +79,9 @@ namespace MiniParty.Udp
                 (BrainProtocol.TenSecondsIndex, typeof(TenSecondsGame)),
                 (Board3.ConnectFour, typeof(ConnectFourGame)), (Board3.Othello, typeof(OthelloGame)),
                 (Board3.Circle, typeof(CircleGame)), (Board3.Typing, typeof(TypingGame)), (Board3.Yacht, typeof(YachtGame)),
+                (ActionProtocol.StairsIndex, typeof(StairsGame)), (ActionProtocol.ArrowsIndex, typeof(ArrowGame)),
+                (ActionProtocol.ShurikenIndex, typeof(ShurikenGame)), (ActionProtocol.BambooIndex, typeof(BambooGame)),
+                (ActionProtocol.SnakeIndex, typeof(SnakeGame)), (ActionProtocol.RhythmIndex, typeof(RhythmGame)),
             };
             foreach (var (index, type) in expected)
             {

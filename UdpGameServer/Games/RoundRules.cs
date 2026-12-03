@@ -60,6 +60,12 @@ namespace MiniParty.Server.Games
             Board3.Circle => new CircleRules(host),
             Board3.Typing => new TypingRules(host),
             Board3.Yacht => new YachtRules(host),
+            ActionProtocol.StairsIndex => new StairsRules(host),
+            ActionProtocol.ArrowsIndex => new ArrowRules(host),
+            ActionProtocol.ShurikenIndex => new ShurikenRules(host),
+            ActionProtocol.BambooIndex => new BambooRules(host),
+            ActionProtocol.SnakeIndex => new SnakeRules(host),
+            ActionProtocol.RhythmIndex => new RhythmRules(host),
             _ => throw new ArgumentOutOfRangeException(nameof(game), game, "서버가 진행할 수 없는 미니게임 번호입니다"),
         };
 
@@ -122,10 +128,16 @@ namespace MiniParty.Server.Games
             Board3.Circle => "원을 그려봐요",
             Board3.Typing => "타자 대결",
             Board3.Yacht => "야추 다이스",
+            ActionProtocol.StairsIndex => "100층 도전",
+            ActionProtocol.ArrowsIndex => "방향키 입력 대결",
+            ActionProtocol.ShurikenIndex => "표창 막기",
+            ActionProtocol.BambooIndex => "죽림고수",
+            ActionProtocol.SnakeIndex => "스네이크 대결",
+            ActionProtocol.RhythmIndex => "리듬 대결",
             _ => "#" + index,
         };
 
-        public static string GroupName(int group) => group == 1 ? "1조 반응·연타" : group == 2 ? "2조 두뇌·관찰" : group == 3 ? "3조 보드·턴제" : group + "조";
+        public static string GroupName(int group) => group == 1 ? "1조 반응·연타" : group == 2 ? "2조 두뇌·관찰" : group == 3 ? "3조 보드·턴제" : group == 4 ? "4조 액션·이동" : group + "조";
 
         public static bool IsServerGame(int index)
         {
