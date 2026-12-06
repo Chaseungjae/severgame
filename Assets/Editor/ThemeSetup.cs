@@ -19,13 +19,17 @@ namespace MiniParty.EditorTools
         {
             EditorApplication.delayCall += () =>
             {
-                if (!EditorApplication.isPlayingOrWillChangePlaymode && AssetDatabase.LoadAssetAtPath<UiTheme>(AssetPath) == null)
-                    Run();
+                if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+                var theme = AssetDatabase.LoadAssetAtPath<UiTheme>(AssetPath);
+                // missing asset, or an older one made before the roulette / music fields existed
+                if (theme == null || (theme.bgm == null && FindPath(BgmFile, null) != null)) Run();
             };
         }
 
+        const string BgmFile = "cozy_puzzle_in-game_3_bpm108.ogg";
+
         [MenuItem("MiniParty/Setup/UI 테마 연결")]
-        static void Run()
+        public static void Run()
         {
             if (!AssetDatabase.IsValidFolder("Assets/Resources")) AssetDatabase.CreateFolder("Assets", "Resources");
             var theme = AssetDatabase.LoadAssetAtPath<UiTheme>(AssetPath);
@@ -60,6 +64,23 @@ namespace MiniParty.EditorTools
             theme.lose = Clip("rollover2.ogg", "kenney_ui-audio/");
             theme.roll = Clip("click2.ogg", "kenney_ui-audio/");
 
+            // minigame roulette + background music (Assets/Audio, both CC0)
+            theme.spinTick = Clip("tick_002.ogg", "kenney_interface-sounds/");
+            theme.spinStop = Clip("confirmation_002.ogg", "kenney_interface-sounds/");
+            theme.bgm = Clip(BgmFile, "Audio/Music/");
+            if (theme.bgm != null && AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(theme.bgm)) is AudioImporter ai)
+            {
+                // stream the long loop from disk instead of decoding it all into memory
+                var s = ai.defaultSampleSettings;
+                if (s.loadType != AudioClipLoadType.Streaming)
+                {
+                    s.loadType = AudioClipLoadType.Streaming;
+                    ai.defaultSampleSettings = s;
+                    ai.SaveAndReimport();
+                    theme.bgm = Clip(BgmFile, "Audio/Music/");
+                }
+            }
+
             // key icons: every plain (non-outline) keyboard & mouse prompt
             var icons = new List<Sprite>();
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets" }))
@@ -76,7 +97,7 @@ namespace MiniParty.EditorTools
             EditorUtility.SetDirty(theme);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Theme] 연결 완료 — 폰트 {(theme.titleFont ? "O" : "X")}, 버튼 {(theme.button ? "O" : "X")}, " +
-                      $"효과음 {(theme.click ? "O" : "X")}, 키 아이콘 {theme.keyIcons.Length}개 ({AssetPath})");
+                      $"효과음 {(theme.click ? "O" : "X")}, 룰렛 {(theme.spinTick ? "O" : "X")}, 배경음 {(theme.bgm ? "O" : "X")}, 키 아이콘 {theme.keyIcons.Length}개 ({AssetPath})");
         }
 
         /// <summary>Asset path of a file by exact name, optionally only under a folder hint.</summary>

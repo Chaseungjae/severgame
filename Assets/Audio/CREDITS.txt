@@ -1,0 +1,11 @@
+배경음 / 효과음 출처 (모두 CC0 - 출처 표기 의무 없음, 상업적 사용 가능)
+
+Music/cozy_puzzle_in-game_3_bpm108.ogg
+  "Cozy Puzzle In-Game 3" by MintoDog (108 BPM, 루프 가능)
+  https://opengameart.org/content/cozy-puzzle-in-game-3
+  License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+
+kenney_interface-sounds/*.ogg  (미니게임 룰렛 tick / 결정 confirmation)
+  "Interface Sounds" by Kenney (www.kenney.nl)
+  https://kenney.nl/assets/interface-sounds
+  License: CC0 1.0 (License.txt)

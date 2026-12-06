@@ -22,6 +22,9 @@ MonoBehaviour:
   win: {fileID: 8300000, guid: fed17d8ca10af1f4ba25f362a72183a4, type: 3}
   lose: {fileID: 8300000, guid: 5dc4052c366c08248a0a5144eab91ae2, type: 3}
   roll: {fileID: 8300000, guid: 2447f809494037c418c22aeb923478e4, type: 3}
+  spinTick: {fileID: 8300000, guid: b44729f75aa687e4b8216bca0a78a2ba, type: 3}
+  spinStop: {fileID: 8300000, guid: f36316ae41be7c04db019b7876233df8, type: 3}
+  bgm: {fileID: 8300000, guid: ea0cd576e7ac78749b4b7f607521fc08, type: 3}
   keyIcons:
   - {fileID: 21300000, guid: 8ef789c0eb414e149a669ac80a7a64bc, type: 3}
   - {fileID: 21300000, guid: 5ebdd14f2594e5f4d9719ba88ab3e965, type: 3}

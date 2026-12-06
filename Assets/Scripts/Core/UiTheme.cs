@@ -25,6 +25,13 @@ namespace MiniParty
         public AudioClip lose;
         public AudioClip roll;
 
+        [Header("미니게임 룰렛 (Kenney Interface Sounds, CC0)")]
+        public AudioClip spinTick;
+        public AudioClip spinStop;
+
+        [Header("배경음 (Cozy Puzzle In-Game 3 by MintoDog, CC0)")]
+        public AudioClip bgm;
+
         [Header("조작 키 아이콘 (Kenney Input Prompts)")]
         public Sprite[] keyIcons;
 
@@ -91,5 +98,8 @@ namespace MiniParty
         public static void Win() { if (T) Play(T.win, 0.9f, 1.2f); }
         public static void Lose() { if (T) Play(T.lose, 0.7f, 0.8f); }
         public static void Roll() { if (T) Play(T.roll, 0.6f, Random.Range(0.9f, 1.2f)); }
+        /// <summary>One tick of the minigame roulette; pitch rises a little as it slows down.</summary>
+        public static void SpinTick(float t01) { if (T) Play(T.spinTick, 0.55f, Mathf.Lerp(1.15f, 0.95f, t01)); }
+        public static void SpinStop() { if (T) Play(T.spinStop, 0.85f); }
     }
 }

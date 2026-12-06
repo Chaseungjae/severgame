@@ -11,12 +11,9 @@ namespace MiniParty
     /// <summary>
     /// Step 1: character select. One PC is always one human player. Two modes:
     ///  - CPU 대전: you vs the CPU (P1 can also be set to CPU to watch a CPU vs CPU test match).
-    ///  - Online: pick your character, then play a friend:
-    ///      빠른 매칭 (any open room) · 방 만들기 → share the code · 코드로 참가 · IP / 서버 연결:
-    ///      · 내가 방 열기: type this PC's IP:port → the UDP game server (UdpGameServer) opens in its own console
-    ///        window and this PC joins it; the friend types the same IP:port in [UDP 서버 접속].
-    ///      · UDP 서버 접속: join a running UDP game server by IP:port (the server picks games and judges, 1조 + 3조).
-    ///      · 로컬 플레이: P2P without a server (Netcode direct IP, LAN / VPN): 방 열기 · IP로 참가.
+    ///  - Online: pick your character, then [UDP 서버 접속]: join a running UDP game server (UdpGameServer) by IP:port.
+    ///    The server picks games and judges all four groups. Quick match / invite code / P2P buttons were removed;
+    ///    the other connect modes are still reachable only through the DevArgs test switches.
     /// </summary>
     public class LobbyScreen : MonoBehaviour
     {
@@ -131,33 +128,16 @@ namespace MiniParty
 
             var green = Palette.Hex("#3FB950");
             var blue = Palette.Hex("#4C8DFF");
-            AddButton(View.Menu, "빠른 매칭", new Vector2(-150, -170), green, () => StartConnect(NetSession.Mode.QuickMatch, null));
-            AddButton(View.Menu, "방 만들기 (초대코드)", new Vector2(150, -170), blue, () => StartConnect(NetSession.Mode.CreateRoom, null));
-            AddButton(View.Menu, "코드로 참가", new Vector2(-150, -245), Palette.PanelLight, () => Show(View.EnterCode));
-            AddButton(View.Menu, "IP / 서버 연결", new Vector2(150, -245), Palette.PanelLight, () => Show(View.IpMenu));
-
-            AddButton(View.EnterCode, "참가하기", new Vector2(-150, -210), green, SubmitEntry);
-            AddButton(View.EnterCode, "뒤로", new Vector2(150, -210), Palette.PanelLight, () => Show(View.Menu));
-
+            // 온라인은 UDP 게임 서버 접속 하나만 (빠른 매칭·초대코드·P2P 연결은 버튼을 두지 않음)
             var purple = Palette.Hex("#A66CFF");
-            AddButton(View.IpMenu, "내가 방 열기", new Vector2(-150, -110), blue, () => Show(View.EnterHost));
-            AddButton(View.IpMenu, "UDP 서버 접속", new Vector2(150, -110), purple, () => Show(View.EnterServer));
-            AddButton(View.IpMenu, "로컬 플레이", new Vector2(-150, -185), green, () => Show(View.LocalMenu));
-            AddButton(View.IpMenu, "뒤로", new Vector2(150, -185), Palette.PanelLight, () => Show(View.Menu));
-
-            AddButton(View.EnterHost, "서버 열기", new Vector2(-150, -210), blue, SubmitEntry);
-            AddButton(View.EnterHost, "뒤로", new Vector2(150, -210), Palette.PanelLight, () => Show(View.IpMenu));
+            AddButton(View.Menu, "UDP 서버 접속", new Vector2(0, -150), purple, () => Show(View.EnterServer));
 
             AddButton(View.EnterServer, "접속", new Vector2(-150, -210), green, SubmitEntry);
-            AddButton(View.EnterServer, "뒤로", new Vector2(150, -210), Palette.PanelLight, () => Show(View.IpMenu));
+            AddButton(View.EnterServer, "뒤로", new Vector2(150, -210), Palette.PanelLight, () => Show(View.Menu));
 
-            // 로컬 플레이: P2P direct IP (Netcode, port 7777) — no server program, same LAN / VPN
-            AddButton(View.LocalMenu, "방 열기", new Vector2(-150, -110), blue, () => StartConnect(NetSession.Mode.HostDirect, null));
-            AddButton(View.LocalMenu, "IP로 참가", new Vector2(150, -110), green, () => Show(View.EnterIp));
-            AddButton(View.LocalMenu, "뒤로", new Vector2(0, -185), Palette.PanelLight, () => Show(View.IpMenu));
-
-            AddButton(View.EnterIp, "접속", new Vector2(-150, -210), green, SubmitEntry);
-            AddButton(View.EnterIp, "뒤로", new Vector2(150, -210), Palette.PanelLight, () => Show(View.LocalMenu));
+            // 테스트 스위치(-hostserver)로만 쓰는 화면: 이 PC에서 UDP 서버를 열고 접속
+            AddButton(View.EnterHost, "서버 열기", new Vector2(-150, -210), blue, SubmitEntry);
+            AddButton(View.EnterHost, "뒤로", new Vector2(150, -210), Palette.PanelLight, () => Show(View.Menu));
 
             AddButton(View.Busy, "취소", new Vector2(0, -210), Palette.Red, () => cancel?.Cancel());
 
@@ -183,7 +163,7 @@ namespace MiniParty
             switch (v)
             {
                 case View.Menu:
-                    SetStatus("빠른 매칭 · 초대코드 · IP 직접 연결 중 선택하세요", Palette.Muted);
+                    SetStatus("UDP 게임 서버에 접속해서 1:1 대전을 시작하세요", Palette.Muted);
                     break;
                 case View.EnterCode:
                     SetStatus("친구에게 받은 초대코드를 입력하세요 (Ctrl+V 붙여넣기)", Palette.Muted);
@@ -295,7 +275,7 @@ namespace MiniParty
                 RefreshEntry();
             }
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) SubmitEntry();
-            if (kb.escapeKey.wasPressedThisFrame) Show(view == View.EnterIp ? View.LocalMenu : view == View.EnterServer || view == View.EnterHost ? View.IpMenu : View.Menu);
+            if (kb.escapeKey.wasPressedThisFrame) Show(View.Menu);
         }
 
         void SubmitEntry()
@@ -338,8 +318,7 @@ namespace MiniParty
 
         IEnumerator ConnectRoutine(NetSession.Mode mode, string arg, Udp.LocalUdpServer hosted)
         {
-            var back = view == View.EnterIp || view == View.LocalMenu ? View.LocalMenu
-                : view == View.IpMenu || view == View.EnterServer || view == View.EnterHost ? View.IpMenu : View.Menu;
+            var back = view == View.EnterServer ? View.EnterServer : View.Menu;
             Show(View.Busy);
             var session = new NetSession { HostedServer = hosted };
             pending = session;

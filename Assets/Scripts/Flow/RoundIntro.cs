@@ -109,10 +109,12 @@ namespace MiniParty
             for (int k = 0; k < 14; k++)
             {
                 titleText.text = games.Length > 1 ? games[k % games.Length].Title : (k % 2 == 0 ? "? ? ?" : "! ! !");
+                Sfx.SpinTick(k / 13f);
                 yield return new WaitForSeconds(delay);
                 delay *= 1.18f;
             }
             titleText.text = game.Title;
+            Sfx.SpinStop();
             yield return Tween.Pop(titleText.transform, 1.8f, 0.4f);
             yield return Tween.Run(0.3f, t => details.alpha = t);
 

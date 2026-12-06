@@ -80,6 +80,7 @@ namespace MiniParty
             {
                 // 1. Lobby / Match
                 var players = new[] { new PlayerData(0), new PlayerData(1) };
+                Music.Play();
                 var lobby = LobbyScreen.Create(overlay);
                 lobby.Cpu[0] = p1Cpu;
                 lobby.Cpu[1] = p2Cpu;
@@ -153,8 +154,10 @@ namespace MiniParty
                 }
                 yield return intro.Countdown();
 
-                // 3. MiniGame Play
+                // 3. MiniGame Play (music ducks; the rhythm game plays its own song, so it goes silent)
+                Music.SetLevel(game is RhythmGame ? 0f : 0.35f);
                 yield return game.Play();
+                Music.SetLevel(1f);
                 if (Lost()) { yield return Abort(); yield break; }
                 yield return new WaitForSeconds(1.0f);
 
